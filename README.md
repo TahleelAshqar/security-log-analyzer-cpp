@@ -30,3 +30,74 @@ If a process executes:
 
 ```text
 /bin/bash
+
+and later opens:
+/etc/shadow
+
+The program prints:
+ALERT pid=<pid> rule=shell_sensitive_file_access
+
+### 2. Network Activity from Shell
+
+If a process executes:
+/bin/bash
+
+and later performs a network_connect event, the program prints:
+ALERT pid=<pid> rule=shell_network_activity
+Each rule is triggered at most once per PID.
+
+### Input Format
+Each log line contains fields in key=value format, for example:
+time=12:00:05 pid=202 event=exec path=/bin/bash
+time=12:00:07 pid=202 event=network_connect dst=1.1.1.1 port=443
+
+vent Validation
+
+The program validates events before processing them.
+
+Required fields:
+exec
+pid
+event
+path
+
+file_open
+pid
+event
+path
+
+network_connect
+pid
+event
+dst
+port
+
+Process State Tracking
+
+The program keeps track of each process by PID using an unordered_map.
+
+For each PID, the program stores:
+
+Whether the process executed /bin/bash
+Whether the sensitive file access alert was already printed
+Whether the network activity alert was already printed
+
+This allows the program to detect event sequences even when events from different processes are interleaved.
+
+Event Counters
+
+At the end of execution, the program prints the number of valid events processed for each supported type:
+exec: <count>
+file_open: <count>
+network_connect: <count>
+
+Build: g++ -std=c++17 Program.cpp -o LogAnalyzer
+Run: ./LogAnalyzer
+
+Technologies Used
+C++
+STL
+File handling
+String parsing
+unordered_map
+Process state tracking
